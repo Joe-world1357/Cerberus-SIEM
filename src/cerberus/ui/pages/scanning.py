@@ -274,6 +274,10 @@ class ScanningPage(BasePage):
     def _scan_service(self) -> ScanService | None:
         return None if self.context is None else self.context.scan_service
 
+    @property
+    def is_scanning(self) -> bool:
+        return self._thread is not None
+
     def _sync_start_button(self) -> None:
         if self._thread is not None:
             self.scan_button.setEnabled(False)
@@ -331,6 +335,7 @@ class ScanningPage(BasePage):
         self._worker.progress.connect(self._on_progress)
         self._worker.finished.connect(self._on_scan_finished)
         self._worker.finished.connect(thread.quit)
+        self._worker.finished.connect(self._worker.deleteLater)
         thread.finished.connect(self._on_thread_finished)
         thread.finished.connect(thread.deleteLater)
 

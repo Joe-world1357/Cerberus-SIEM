@@ -33,6 +33,7 @@ Cerberus SIEM /                      # repository root (name has a trailing spac
 │   ├── PHASE-0-REPORT.md
 │   ├── PHASE-1-REPORT.md
 │   ├── PHASE-2-REPORT.md
+│   ├── PHASE-3-REPORT.md
 │   └── schema/
 │       └── 0001_initial.sql         # authoritative DDL (parity-tested)
 ├── src/
@@ -54,6 +55,8 @@ Cerberus SIEM /                      # repository root (name has a trailing spac
 │       │   ├── services.py          # CerberusService read models
 │       │   ├── config.py            # typed app_settings configuration
 │       │   ├── retention.py         # opt-in preview/purge (no scheduler)
+│       │   ├── scanning.py          # ScanService: run + persist scan history
+│       │   ├── scanner/             # LocalFileScanner, exclusions, hashing, engine seam
 │       │   └── container.py         # ApplicationContext, HealthSnapshot
 │       ├── data/
 │       │   ├── paths.py             # XDG resolution and 0700/0600 permissions
@@ -68,7 +71,9 @@ Cerberus SIEM /                      # repository root (name has a trailing spac
 │       │       ├── rule.py, investigation.py, quarantine.py
 │       │       ├── audit.py, settings.py
 │       │       └── store.py         # SqliteStore aggregate
-│       ├── integrations/__init__.py # placeholder (Phases 3/4/7/8)
+│       ├── integrations/
+│       │   ├── __init__.py          # placeholder (Phase 4/7/8)
+│       │   └── clamav/              # approved Phase 3 engine adapter (ADR-009)
 │       └── ui/                      # Phase 1 shell, repository-backed in Phase 2
 │           ├── app.py               # Qt bootstrap, entry point, single instance
 │           ├── main_window.py       # navigation shell and window persistence
@@ -80,9 +85,9 @@ Cerberus SIEM /                      # repository root (name has a trailing spac
 │           └── theme/               # tokens, generated QSS, vector icons
 └── tests/
     ├── conftest.py
-    ├── unit/                        # schema, repository, migration, logging, config tests
+    ├── unit/                        # schema, repository, migration, logging, config, scanner
     ├── integration/                 # bootstrap, restart persistence, startup failures
-    └── gui/                         # Phase 1 shell + repository-backed page tests
+    └── gui/                         # Phase 1 shell + repository/scan-backed page tests
 ```
 
 ---
@@ -101,8 +106,9 @@ Cerberus SIEM /                      # repository root (name has a trailing spac
 | `src/cerberus/data/repositories/` | 2 | One repository per entity (delivered) |
 | `src/cerberus/application/` | 2 | Ports, read-model service, config, opt-in retention (delivered) |
 | `alembic/` | 2 | Alembic environment and `0001_initial` (delivered) |
-| `src/cerberus/application/scanner/` | 3 | `MalwareScannerEngine`, hashing, traversal |
-| `src/cerberus/integrations/engine/` | 3 | Approved engine adapter |
+| `src/cerberus/application/scanner/` | 3 | `LocalFileScanner`, hashing, traversal, exclusions (delivered) |
+| `src/cerberus/integrations/clamav/` | 3 | Approved ClamAV engine adapter (delivered) |
+| `src/cerberus/application/scanning.py` | 3 | `ScanService` orchestration and history persistence (delivered) |
 | `src/cerberus/application/logs/` | 4 | Pipeline manager, `BaseLogParser`, format parsers |
 | `src/cerberus/integrations/linux/` | 4 | journald/syslog collector, filesystem primitives |
 | `src/cerberus/application/detection/` | 5 | Rule loader, `ThreatDetectionEngine`, dedup |

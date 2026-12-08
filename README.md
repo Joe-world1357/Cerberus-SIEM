@@ -4,12 +4,13 @@ Local-first desktop security operations application for Linux (Windows deferred 
 approved scope decision - see `docs/00-technology-stack.md`, ADR-008).
 
 This repository is being built incrementally from `Cerberus_SRS.md`. **Only approved
-phases are implemented.** Phase 0 (requirements and architecture) and Phase 1 (desktop
-foundation and UI shell) are approved. Phase 2 (SQLite and core application services) is
-delivered pending owner sign-off. No operational security feature exists yet: scanning,
-detection, collection, quarantine actions, reporting, and updates remain out of scope,
-and the application never presents fabricated security data. Records only appear from
-the database, or from the explicitly labelled `dev-seed` command below.
+phases are implemented.** Phase 0 (requirements and architecture), Phase 1 (desktop
+foundation and UI shell), and Phase 2 (SQLite and core application services) are
+approved. Phase 3 (file scanner and malware detection) is delivered pending owner
+sign-off. Scanning uses the installed ClamAV engine; detection rules, log collection,
+alert workflows, quarantine actions, reporting, and updates remain out of scope, and the
+application never presents fabricated security data. Records only appear from the
+database, from real scans, or from the explicitly labelled `dev-seed` command.
 
 ## Status
 
@@ -18,7 +19,7 @@ the database, or from the explicitly labelled `dev-seed` command below.
 | 0 | Requirements and architecture finalization | Approved |
 | 1 | Desktop foundation and UI shell | Approved |
 | 2 | SQLite and core application services | Approved |
-| 3 | File scanner and malware detection | Not started |
+| 3 | File scanner and malware detection | Delivered, pending approval |
 | 4 | Event collection and log ingestion | Not started |
 | 5 | Threat detection engine | Not started |
 | 6 | Alert management and investigation | Not started |
@@ -74,6 +75,21 @@ the database, or from the explicitly labelled `dev-seed` command below.
   `tests/gui/test_pages_repository.py` - Phase 2 verification.
 - `docs/PHASE-2-REPORT.md` - required completion report.
 
+## Phase 3 artifacts
+
+- `src/cerberus/application/scanner/` - `LocalFileScanner` (recursive traversal,
+  streaming SHA-256, exclusions, progress, cancellation, verdict classification),
+  validated exclusion patterns, and the `EngineClient` seam.
+- `src/cerberus/integrations/clamav/` - the approved ClamAV CLI adapter (ADR-009).
+- `src/cerberus/application/scanning.py` - `ScanService`: runs a scan and persists the
+  scan row and per-file metadata; recovers interrupted scans at startup.
+- `src/cerberus/ui/pages/scanning.py` - target selection, exclusions, worker-thread
+  scan with live progress and cancellation, scan history, and per-scan file details.
+- `tests/unit/test_hashing.py`, `test_exclusions.py`, `test_scanner.py`,
+  `test_clamav.py`, `test_scanning_service.py`,
+  `tests/gui/test_scanning_page.py` - Phase 3 verification.
+- `docs/PHASE-3-REPORT.md` - required completion report.
+
 ## Development
 
 Requires Python 3.12+ and a Linux host.
@@ -114,7 +130,7 @@ shell. No demo data is inserted automatically.
 ### Developer demo data
 
 The pages read the real database and stay empty until records exist. To exercise the
-wired Phase 2 UI, insert clearly labelled `[DEMO]` records explicitly:
+wired Phase 2/3 UI, insert clearly labelled `[DEMO]` records explicitly:
 
 ```bash
 python -m cerberus dev-seed --force
@@ -124,6 +140,21 @@ python -m cerberus dev-seed --force
 `--force` is given (or `CERBERUS_DEV=1` is set), and every seeded row carries demo
 metadata. Remove the database file (or point `CERBERUS_DB_PATH` at a temporary file) to
 start clean.
+
+### File scanning
+
+Phase 3 scans real files with the installed ClamAV engine. Install it from your
+distribution (for example `sudo apt install clamav`) and refresh signatures with
+`sudo freshclam` (or the packaged `clamav-freshclam` service). The adapter uses
+`clamdscan` when a daemon is available, otherwise `clamscan`.
+
+- Open **File Scanning**, choose a file or folder, optionally set exclusions, and press
+  **Start scan**.
+- Progress, threats, and errors update live; **Cancel scan** stops after the current file.
+- Results are persisted: scan history and per-file SHA-256/verdict details are shown
+  below.
+- If ClamAV is missing, the page explains why scanning is disabled instead of failing.
+- Exclusions are stored in `app_settings` and listed on the page.
 
 ### Retention
 

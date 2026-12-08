@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import os
-from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -370,7 +369,7 @@ def test_summary_lists_counters(tree: Path) -> None:
 def test_scan_report_issues_are_validated() -> None:
     from cerberus.contracts.types import ScanIssue
 
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         ScanIssue(path="", message="empty path")
 
 
@@ -398,7 +397,3 @@ def test_exclusions_apply_to_nested_components(tree: Path) -> None:
     names = [finding.metadata.file_name for finding in report.findings]
     assert "c.log" not in names
     assert "a.txt" in names
-
-
-def _names(findings: Sequence[object]) -> list[str]:
-    return [getattr(item, "metadata").file_name for item in findings]

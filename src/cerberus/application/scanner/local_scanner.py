@@ -141,9 +141,27 @@ class LocalFileScanner:
                 if cancellation is not None and cancellation.is_cancelled:
                     cancelled = True
                     break
-                finding = self._scan_one(
-                    path, resolved, cancellation
-                )
+                try:
+                    stat = path.stat()
+                except OSError as exc:
+                    issues.append(
+                        ScanIssue(
+                            str(path),
+                            f"cannot read metadata: {exc.strerror or exc}",
+                        )
+                    )
+                    emit(
+                        ProgressUpdate(
+                            files_discovered=len(files),
+                            files_processed=index,
+                            current_target=str(path),
+                            threats_detected=threats,
+                            errors=len(issues) + errors,
+                            fraction=index / len(files) if files else 1.0,
+                        )
+                    )
+                    continue
+                finding = self._scan_one(path, stat, resolved, cancellation)
                 if finding is None:
                     cancelled = True
                     break
@@ -285,27 +303,11 @@ class LocalFileScanner:
     def _scan_one(
         self,
         path: Path,
+        stat: os.stat_result,
         options: ScanOptions,
         cancellation: CancellationToken | None,
     ) -> FileScanFinding | None:
         """Scan one file; ``None`` means cancellation was requested."""
-        try:
-            stat = path.stat()
-        except OSError as exc:
-            metadata = FileMetadata(
-                file_path=str(path),
-                file_name=path.name,
-                file_size=0,
-                extension=path.suffix.lower(),
-                scan_status=FileVerdict.SCAN_ERROR,
-                error_detail=f"cannot read metadata: {exc.strerror or exc}",
-            )
-            return FileScanFinding(
-                metadata=metadata,
-                verdict=FileVerdict.SCAN_ERROR,
-                error=f"cannot read metadata: {exc.strerror or exc}",
-            )
-
         metadata = FileMetadata(
             file_path=str(path),
             file_name=path.name,

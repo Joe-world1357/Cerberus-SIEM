@@ -192,15 +192,37 @@ the current milestone on 2026-12-07.
 **Revisit trigger:** start of Phase 4 (event collection) or earlier if the graduation
 review requires both platforms.
 
-### ADR-009 - Malware detection engine (OPEN)
+### ADR-009 - Malware detection engine (RESOLVED: ClamAV)
 
-**Status:** Open until Phase 3. Nothing in Phase 0 selects an engine.
+**Status:** Resolved for Phase 3 (owner-approved 2026-12-08). Adapter:
+`src/cerberus/integrations/clamav/`.
 
-`IFileScanner` is engine-agnostic and requires a detection name, detection source,
-verdict, and explicit errors. **ClamAV** (local `clamd` or `clamscan` CLI) is the leading
-candidate because it is open source, offline-capable, and available on Linux; it is
-**not approved** and must not be treated as selected. The Phase 3 gate must decide the
-engine, its signature update path, licensing, and failure semantics.
+**Decision:** Use **ClamAV** through its local command-line scanner
+(`clamdscan` when a `clamd` daemon is present, otherwise `clamscan`). The engine is
+reached only through `IFileScanner`; the application layer depends on the small
+`EngineClient` protocol and never imports the adapter.
+
+**Licensing:** ClamAV is distributed under the GNU GPL v2. Cerberus invokes it as a
+separate installed executable; it does not link ClamAV libraries into the application.
+
+**Signature/update path:** Signature databases and updates are owned by the operating
+system (`/var/lib/clamav`, refreshed by `freshclam` or the distribution's ClamAV
+service). Cerberus does not download signatures in Phase 3; the Phase 8 update provider
+covers application updates, not the AV database.
+
+**Failure semantics:**
+
+| Engine outcome | Cerberus verdict |
+|---|---|
+| Exit `0` | `clean` |
+| Exit `1` with `path: Signature FOUND` | `known_malicious` with the signature name |
+| Exit `1` without a signature name | `inconclusive` (never clean) |
+| Exit `2` or any other code | `scan_error` with engine output |
+| Timeout / process cannot start | `scan_error` |
+| Binary missing | engine health `unavailable`; every file is `scan_error` |
+
+The command runs with an argument list and no shell. Engine output is untrusted text and
+is never interpreted as a path or command.
 
 ### ADR-010 - Detection rule format (OPEN)
 

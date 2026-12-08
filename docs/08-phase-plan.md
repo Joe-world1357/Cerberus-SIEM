@@ -31,7 +31,7 @@ honest "unavailable" states until later services exist.
 | 0 | Requirements and architecture finalization | FR-P0-001..005 | **Approved** |
 | 1 | Desktop foundation and UI shell | FR-P1-001..007 | **Approved** |
 | 2 | SQLite and core application services | FR-P2-001..007 | **Approved** |
-| 3 | File scanner and malware detection | FR-P3-001..010 | Not started (blocked on ADR-009) |
+| 3 | File scanner and malware detection | FR-P3-001..010 | **Delivered, pending approval** |
 | 4 | Event collection and log ingestion | FR-P4-001..010 | Not started |
 | 5 | Threat detection engine | FR-P5-001..009 | Not started |
 | 6 | Alert management and investigation | FR-P6-001..010 | Not started |
@@ -152,27 +152,33 @@ reads; scanning; detection.
 
 **Objective:** real manual file and folder scanning with an approved engine.
 
-**Prerequisite decision (ADR-009):** select the detection engine, version, signature
-update path, licensing, and failure semantics. The engine is not selected in Phase 0.
+**Prerequisite decision (ADR-009):** resolved - ClamAV via the local `clamdscan` /
+`clamscan` executable (see ADR-009). Signature databases are managed by the operating
+system.
 
 **Scope**
 
 - File/folder selection and recursive traversal with exclusions and permission handling.
 - Metadata: name, path, size, extension, mtime, SHA-256 (streaming).
-- `MalwareScannerEngine` implementing `IFileScanner`; engine adapter behind the contract.
+- Scanner implementing `IFileScanner`; ClamAV adapter behind the contract.
 - Verdicts: known malicious, suspicious, clean, inconclusive, scan error, skipped.
 - Progress: discovered, processed, current target, fraction, threats, errors.
 - Safe cancellation; scan history persisted; hash re-verification.
 - Scan UI states and result details.
 
+**Delivered:** see `docs/PHASE-3-REPORT.md`. `LocalFileScanner` handles traversal,
+hashing, exclusions, progress, and cancellation; `ClamAvClient` is the approved engine;
+`ScanService` persists history; the scanning page runs scans on a worker thread with
+progress, cancellation, exclusions, and per-scan file details.
+
 **Exit criteria**
 
-- Real files scan; hashes match `sha256sum`.
-- Every result originates from the approved engine; no simulated detections.
-- A permission/engine failure is `scan_error`, never `clean`.
-- Cancellation leaves consistent history.
-- Exclusions are visible and validated.
-- Tests cover all verdicts and error paths.
+- [x] Real files scan; hashes match `sha256sum`.
+- [x] Every result originates from the approved engine; no simulated detections.
+- [x] A permission/engine failure is `scan_error`, never `clean`.
+- [x] Cancellation leaves consistent history.
+- [x] Exclusions are visible and validated.
+- [x] Tests cover all verdicts and error paths.
 
 ---
 
@@ -355,7 +361,7 @@ and performance budgets.
 |---|---|---|
 | Programming language and desktop framework | Phase 0 | **Resolved:** Python 3.12+ / PySide6 |
 | Exact Windows/Linux versions | Phase 0 | **Resolved:** Ubuntu 22.04/24.04; Windows deferred (ADR-008) |
-| Malware detection engine | Phase 3 | Open (ADR-009) |
+| Malware detection engine | Phase 3 | **Resolved:** ClamAV CLI adapter (ADR-009) |
 | Windows event sources | Phase 4 | Blocked by Windows deferral |
 | Linux event sources | Phase 4 | Open |
 | Imported-log formats | Phase 4 | Open |
